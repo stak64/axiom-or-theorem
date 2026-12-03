@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Axiom or Theorem?</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="parser.js"></script>
+<script defer src="models.js"></script>
+<script defer src="evaluator.js"></script>
+<script defer src="bot.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main>
+<header><h1>Axiom or Theorem?</h1><p>Made by D.Y. Lee ('28)</p></header>
+<section class="rules"><h2>Starting Axioms</h2><p>There are exactly four distinct points: <i>a, b, c, d</i>. <i>X(x,y)</i> is a binary relation (a connection) from point <i>x</i> to <i>y</i>.</p></section>
+<section><div class="section-head"><h2>Current axioms</h2><span id="turn">Your turn</span></div><ol id="axioms"></ol><p id="empty">No additional axioms yet.</p></section>
+<section id="play"><h2>Your statement</h2><form id="move-form"><label for="formula" class="sr-only">Logical statement</label><textarea id="formula" rows="3" maxlength="500" spellcheck="false" autocomplete="off" placeholder="Enter a logical statement"></textarea><div id="keyboard" aria-label="Mathematical keyboard"></div><div class="controls"><button type="button" id="clear">Clear</button><button type="button" id="backspace">Backspace</button><button id="submit" class="primary" type="submit">Submit statement</button></div></form><details><summary>Notation and syntax</summary><p>Use constants a, b, c, d; quantify variables such as x, y, z, w. Put compound quantified bodies in parentheses.</p><p class="formula">∀x,y (X(x,y) ⇒ X(y,x))</p><p class="formula">∃x (X(x,a) ∧ x≠a)</p><p>Constants are case-sensitive. X is uppercase.</p></details></section>
+<p id="feedback" role="status" aria-live="polite"></p>
+<section><h2>Move history</h2><ol id="history"></ol></section>
+<section id="results" hidden>
+<h2 id="winner"></h2>
+<h3>Remaining models</h3>
+<p>Rows are sources; columns are destinations. 1 means X(row,column) is true.</p>
+<div class="controls"><button id="prev-model">Previous</button><span id="model-index"></span><button id="next-model">Next</button></div>
+<div id="model-view"></div>
+<div class="controls"><button id="download" class="primary">Download transcript</button><button id="restart">Play again</button></div>
+</section>
+</main>
+</body></html>
