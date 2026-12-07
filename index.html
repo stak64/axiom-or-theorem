@@ -98,8 +98,9 @@
     </p>
 </details>
 <section><div class="section-head"><h2>Current axioms</h2><span id="turn">Your turn</span></div><ol id="axioms"></ol><p id="empty">No additional axioms yet.</p></section>
-<section id="play"><h2>Your statement</h2><form id="move-form"><label for="formula" class="sr-only">Logical statement</label><textarea id="formula" rows="3" maxlength="500" spellcheck="false" autocomplete="off" placeholder="Enter a logical statement"></textarea><div id="keyboard" aria-label="Mathematical keyboard"></div><div class="controls"><button type="button" id="clear">Clear</button><button type="button" id="backspace">Backspace</button><button id="submit" class="primary" type="submit">Submit statement</button></div></form><details><summary>Notation and syntax</summary><p>Use constants a, b, c, d; quantify variables such as x, y, z, w. Put compound quantified bodies in parentheses.</p><p class="formula">∀x,y (X(x,y) ⇒ X(y,x))</p><p class="formula">∃x (X(x,a) ∧ x≠a)</p><p>Constants are case-sensitive. X is uppercase.</p></details></section>
+<section id="play"><h2>Your statement</h2>
 <p id="feedback" role="status" aria-live="polite"></p>
+<form id="move-form"><label for="formula" class="sr-only">Logical statement</label><textarea id="formula" rows="3" maxlength="500" spellcheck="false" autocomplete="off" placeholder="Enter a logical statement"></textarea><div id="keyboard" aria-label="Mathematical keyboard"></div><div class="controls"><button type="button" id="clear">Clear</button><button type="button" id="backspace">Backspace</button><button id="submit" class="primary" type="submit">Submit statement</button></div></form><details><summary>Notation and syntax</summary><p>Use constants a, b, c, d; quantify variables such as x, y, z, w. Put compound quantified bodies in parentheses.</p><p class="formula">∀x,y (X(x,y) ⇒ X(y,x))</p><p class="formula">∃x (X(x,a) ∧ x≠a)</p><p>Constants are case-sensitive. X is uppercase.</p></details></section>
 <section><h2>Move history</h2><ol id="history"></ol></section>
 <section id="results" hidden>
 <h2 id="winner"></h2>

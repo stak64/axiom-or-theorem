@@ -3,6 +3,7 @@
   'use strict';
   const $=id=>document.getElementById(id),M=Models;
   const state={models:M.allModels(),history:[],turn:'You',over:false,winner:null,reason:'',view:0,remaining:[],timer:null};
+  const form = $('move-form');
   const input=$('formula');
   function element(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 
@@ -82,7 +83,7 @@
   }
 
   function feedback(text,kind){$('feedback').textContent=text;$('feedback').className=kind||'';}
-  function setTurn(turn){state.turn=turn;$('turn').textContent=state.over?'Game over':turn==='You'?'Your turn':'Bot thinking…';const locked=state.over||turn!=='You';for(const e of $('move-form').querySelectorAll('button,textarea'))e.disabled=locked;}
+  function setTurn(turn){state.turn=turn;$('turn').textContent=state.over?'Game over':turn==='You'?'Your turn':'Bot thinking…';const locked=state.over||turn!=='You';for(const e of form.querySelectorAll('button,textarea'))e.disabled=locked;}
 
   function addHistory(player,text,kind,english){
     state.history.push({player,text,kind,english});
@@ -97,11 +98,17 @@
   }
 
   function apply(player,text,truth,tree){
-    const english=translate(tree);
     const r=M.classify(state.models,truth);
-    addHistory(player,text,r.kind,english);
+    if (r.kind === 'contradiction') {
+      feedback(player + ': contradiction. Try again.', 'contradiction');
+      if (player === 'You') input.focus();
+      return;
+    }
 
-    if(r.kind==='contradiction'){feedback(player+': contradiction. Try again.','contradiction');return;}
+    const english=translate(tree);
+    addHistory(player,text,r.kind,english);
+    if (player === 'You') input.value = '';
+
     if(r.kind==='theorem'){finish(player==='You'?'Bot':'You',player+' submitted a theorem.');return;}
 
     state.models=r.yes;
@@ -127,13 +134,18 @@
     apply('Bot',move.text,move.truth,LogicParser.parse(move.text));
   }
 
-  $('move-form').addEventListener('submit',e=>{
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) form.requestSubmit();
+  });
+
+  form.addEventListener('submit',e=>{
     e.preventDefault();if(state.over||state.turn!=='You')return;
     try{
       const tree=LogicParser.parse(input.value);
       const text=LogicParser.format(tree);
       const truth=Evaluator.evaluate(tree);
-      input.value='';
       apply('You',text,truth,tree);
     }catch(err){feedback(err.message,'invalid');}
   });
@@ -173,7 +185,11 @@
   $('next-model').addEventListener('click',()=>{if(state.view+1<state.remaining.length){state.view++;showModel();}});
 
   function finish(winner,reason){
-    state.over=true;state.winner=winner;state.reason=reason;clearTimeout(state.timer);setTurn(state.turn);$('play').hidden=true;feedback(reason,winner==='You'?'independent':'theorem');
+    state.over=true;state.winner=winner;state.reason=reason;clearTimeout(state.timer);setTurn(state.turn);
+    const play = $('play');
+    play.after($('feedback'));
+    play.hidden = true;
+    feedback(reason,winner==='You'?'independent':'theorem');
     $('winner').textContent=winner==='You'?'You win!':'The bot wins.';state.remaining=M.enumerate(state.models);state.view=0;
     showModel();$('results').hidden=false;$('results').scrollIntoView({behavior:'smooth'});
   }
