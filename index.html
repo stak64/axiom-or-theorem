@@ -15,6 +15,73 @@
 <main>
 <header><h1>Axiom or Theorem?</h1><p>Made by D.Y. Lee ('28)</p></header>
 <section class="rules"><h2>Starting Axioms</h2><p>There are exactly four distinct points: <i>a, b, c, d</i>. For these, <i>X(x,y)</i> is a binary relation (a connection) from point <i>x</i> to <i>y</i>.</p></section>
+<details class="example-game">
+    <summary><strong>Example Game</strong></summary>
+
+    <ol class="example-turns">
+        <li>
+            <strong>You:</strong>
+            <span class="formula">∀x,y (X(x,y) ⇒ X(y,x))</span>
+            — If there is a connection from x to y, there is also
+            one from y to x.
+
+            <p class="independent">Independent — new axiom.</p>
+        </li>
+
+        <li>
+            <strong>Bot:</strong>
+            <span class="formula">∃x X(x,x)</span>
+            — There exists a point connected to itself.
+
+            <p class="independent">Independent — new axiom.</p>
+        </li>
+
+        <li>
+            <strong>You:</strong>
+            <span class="formula">∀x ¬X(x,x)</span>
+            — No point is connected to itself.
+
+            <p class="contradiction">Contradiction — try again.</p>
+
+            <strong>You (retry):</strong>
+            <span class="formula">∀x (X(x,x) ⇒ X(x,a))</span>
+            — Every point connected to itself is also connected to a.
+
+            <p class="independent">Independent — new axiom.</p>
+        </li>
+
+        <li>
+            <strong>Bot:</strong>
+            <span class="formula">∃x ¬X(x,x)</span>
+            — There exists a point that is not connected to itself.
+
+            <p class="independent">Independent — new axiom.</p>
+        </li>
+
+        <li>
+            <strong>You:</strong>
+            <span class="formula">∃x X(a,x)</span>
+            — There exists a point to which a is connected.
+
+            <p class="theorem">Theorem — the bot wins!</p>
+        </li>
+    </ol>
+
+    <strong>Why did you lose?</strong>
+
+    <p>
+        By the axiom introduced in Turn 2, there exists a point p
+        such that X(p,p). By the axiom introduced in Turn 3,
+        this implies X(p,a). Finally, by symmetry (Turn 1),
+        we obtain X(a,p).
+    </p>
+
+    <p>
+        Therefore, ∃x X(a,x) is already provable from the
+        existing axioms. You submitted a theorem rather than
+        a new axiom.
+    </p>
+</details>
 <section><div class="section-head"><h2>Current axioms</h2><span id="turn">Your turn</span></div><ol id="axioms"></ol><p id="empty">No additional axioms yet.</p></section>
 <section id="play"><h2>Your statement</h2><form id="move-form"><label for="formula" class="sr-only">Logical statement</label><textarea id="formula" rows="3" maxlength="500" spellcheck="false" autocomplete="off" placeholder="Enter a logical statement"></textarea><div id="keyboard" aria-label="Mathematical keyboard"></div><div class="controls"><button type="button" id="clear">Clear</button><button type="button" id="backspace">Backspace</button><button id="submit" class="primary" type="submit">Submit statement</button></div></form><details><summary>Notation and syntax</summary><p>Use constants a, b, c, d; quantify variables such as x, y, z, w. Put compound quantified bodies in parentheses.</p><p class="formula">∀x,y (X(x,y) ⇒ X(y,x))</p><p class="formula">∃x (X(x,a) ∧ x≠a)</p><p>Constants are case-sensitive. X is uppercase.</p></details></section>
 <p id="feedback" role="status" aria-live="polite"></p>
