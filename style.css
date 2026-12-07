@@ -4,7 +4,7 @@
 #keyboard .space-key { grid-column: span 2; }
 
 .example-game {
-    margin: 20px 0;
+    margin: 0 0 10px 0;
     line-height: 1.6;
 }
 
