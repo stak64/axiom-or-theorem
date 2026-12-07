@@ -2,10 +2,19 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),M=Models;
-  const state={models:M.allModels(),history:[],turn:'You',over:false,winner:null,reason:'',view:0,remaining:[],timer:null};
+  const state={models:M.allModels(),axioms:[],history:[],turn:'You',over:false,winner:null,reason:'',view:0,remaining:[],timer:null};
   const form = $('move-form');
   const input=$('formula');
   function element(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+
+  const contradictionExplanation = element('div');
+  contradictionExplanation.id = 'contradiction-explanation';
+  contradictionExplanation.setAttribute('aria-live', 'polite');
+  $('feedback').after(contradictionExplanation);
+
+  const theoremExplanation = element('div');
+  theoremExplanation.id = 'theorem-explanation';
+  $('winner').after(theoremExplanation);
 
   function translate(tree){
     const term=t=>t.constant!==undefined?LogicParser.points[t.constant]:t.variable;
@@ -97,11 +106,58 @@
     $('history').append(li);
   }
 
+  function minimalPremiseIndices(axioms, statementTruth, kind) {
+    const premises = axioms.map((_, index) => index);
+    for (let position = 0; position < premises.length;) {
+      const remaining = premises.filter((_, index) => index !== position);
+      const models = remaining.reduce((possible, index) => M.intersect(possible, axioms[index].truth), M.allModels());
+      if (M.classify(models, statementTruth).kind === kind) {
+        premises.splice(position, 1);
+      } else {
+        // Dropping more premises can only add models, so this premise will stay necessary.
+        position++;
+      }
+    }
+    return premises;
+  }
+
+  function showExplanation(container, truth, kind) {
+    const premises = minimalPremiseIndices(state.axioms, truth, kind);
+    const isTheorem = kind === 'theorem';
+    const heading = element('h3', `Why is this a ${kind}?`);
+
+    if (premises.length === 0) {
+      const reason = isTheorem
+        ? 'Your statement is true in every possible structure allowed by the starting conditions alone.'
+        : 'Your statement is false in every possible structure allowed by the starting conditions alone.';
+      container.replaceChildren(heading, element('p', reason));
+      return;
+    }
+
+    const list = element('ul');
+    for (const index of premises) {
+      const { text, english } = state.axioms[index];
+      const item = element('li');
+      item.append(`Axiom ${index + 1}: `, element('span', text, 'formula'), ` — ${english}`);
+      list.append(item);
+    }
+    const introduction = isTheorem
+      ? 'Your statement follows from the following axioms:'
+      : 'Your statement is inconsistent with the following axioms:';
+    const conclusion = isTheorem
+      ? 'Every possible structure satisfying these axioms also satisfies your statement.'
+      : 'No possible structure satisfies these axioms and your statement simultaneously.';
+    container.replaceChildren(heading, element('p', introduction), list, element('p', conclusion));
+  }
+
   function apply(player,text,truth,tree){
     const r=M.classify(state.models,truth);
     if (r.kind === 'contradiction') {
       feedback(player + ': contradiction. Try again.', 'contradiction');
-      if (player === 'You') input.focus();
+      if (player === 'You') {
+        showExplanation(contradictionExplanation, truth, r.kind);
+        input.focus();
+      }
       return;
     }
 
@@ -109,9 +165,14 @@
     addHistory(player,text,r.kind,english);
     if (player === 'You') input.value = '';
 
-    if(r.kind==='theorem'){finish(player==='You'?'Bot':'You',player+' submitted a theorem.');return;}
+    if (r.kind === 'theorem') {
+      if (player === 'You') showExplanation(theoremExplanation, truth, r.kind);
+      finish(player==='You'?'Bot':'You',player+' submitted a theorem.');
+      return;
+    }
 
     state.models=r.yes;
+    state.axioms.push({ text, truth, english });
 
     const li=element('li');
     li.append(
@@ -142,6 +203,7 @@
 
   form.addEventListener('submit',e=>{
     e.preventDefault();if(state.over||state.turn!=='You')return;
+    contradictionExplanation.replaceChildren();
     try{
       const tree=LogicParser.parse(input.value);
       const text=LogicParser.format(tree);

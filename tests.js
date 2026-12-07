@@ -1,6 +1,8 @@
 // Run with Node.js: node tests.js. Not needed to play the game.
 'use strict';
 const assert=require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
 for(const f of ['parser','models','evaluator','bot'])require('./'+f+'.js');
 const M=Models,P=LogicParser,E=Evaluator;
 const truth=s=>E.evaluate(P.parse(s));
@@ -43,6 +45,105 @@ for(const c of Bot.candidates){const ast=P.parse(c.text);for(let i=0;i<200;i++){
 let models=M.allModels();
 const r1=M.classify(models,truth('X(a,b)'));assert.equal(r1.kind,'independent');models=r1.yes;
 assert.equal(M.classify(models,truth('X(a,b)')).kind,'theorem');assert.equal(M.classify(models,truth('¬X(a,b)')).kind,'contradiction');
+
+const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
+const gameScript = new vm.Script(fs.readFileSync(__dirname + '/game.js', 'utf8'));
+
+function playAxioms(axioms) {
+  function element(tag) {
+    return {
+      tag, children: [], listeners: {},
+      addEventListener(type, listener) { this.listeners[type] = listener; },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      after(node) { this.nextElementSibling = node; },
+      querySelectorAll() { return []; },
+      setAttribute() {},
+      scrollIntoView() {},
+      focus() {},
+    };
+  }
+
+  const nodes = new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g), ([, id]) => [id, element()]));
+  const get = id => nodes.get(id);
+  let timer;
+  const botMoves = axioms.filter((_, index) => index % 2 === 1);
+  gameScript.runInNewContext({
+    Models: M, LogicParser: P, Evaluator: E,
+    Bot: { choose(models) {
+      const tree = P.parse(botMoves.shift());
+      const truth = E.evaluate(tree);
+      assert.equal(M.classify(models, truth).kind, 'independent');
+      return { text: P.format(tree), truth };
+    } },
+    document: { getElementById: get, createElement: element, createElementNS: (_, tag) => element(tag) },
+    setTimeout(callback) { timer = callback; },
+    clearTimeout() { timer = undefined; },
+  });
+
+  const contradiction = get('feedback').nextElementSibling;
+  const theorem = get('winner').nextElementSibling;
+  function submit(statement) {
+    get('formula').value = statement;
+    get('move-form').listeners.submit({ preventDefault() {} });
+    const botTurn = timer;
+    timer = undefined;
+    botTurn?.();
+  }
+
+  axioms.filter((_, index) => index % 2 === 0).forEach(submit);
+  return { submit, get, contradiction, theorem };
+}
+
+function checkPremises(axioms, statement, kind, expected) {
+  const axiomTruths = axioms.map(truth);
+  const axiomSnapshots = axiomTruths.map(bitset => bitset.slice());
+  const statementTruth = truth(statement);
+  const statementSnapshot = statementTruth.slice();
+  const modelsFor = indices => indices.reduce((possible, index) => M.intersect(possible, axiomTruths[index]), M.allModels());
+  const activeModels = modelsFor(axioms.map((_, index) => index));
+  assert.equal(M.classify(activeModels, statementTruth).kind, kind);
+  const game = playAxioms(axioms);
+  game.submit(statement);
+  const [heading, reason, list] = game[kind].children;
+  assert.equal(heading.textContent, `Why is this a ${kind}?`);
+  const indices = list ? list.children.map(item => Number(item.children[0].match(/^Axiom (\d+): /)[1]) - 1) : [];
+  if (!list) assert.match(reason.textContent, /starting conditions alone/);
+  assert.deepEqual(indices, expected);
+  assert.equal(M.classify(modelsFor(indices), statementTruth).kind, kind);
+  for (const index of indices) {
+    const reduced = modelsFor(indices.filter(other => other !== index));
+    assert.equal(M.classify(reduced, statementTruth).kind, 'independent');
+  }
+  assert.deepEqual(axiomTruths, axiomSnapshots);
+  assert.deepEqual(statementTruth, statementSnapshot);
+}
+
+checkPremises([], 'a ≠ b', 'theorem', []);
+checkPremises([], 'a = b', 'contradiction', []);
+checkPremises(['X(a,b)', 'X(c,d)'], 'a ≠ b', 'theorem', []);
+checkPremises(['X(a,b)', 'X(c,d)'], 'a = b', 'contradiction', []);
+checkPremises(['X(a,b)', 'X(c,d)'], '∃x X(a,x)', 'theorem', [0]);
+checkPremises(['X(a,b)', '∃x X(x,x)'], '∀x ¬X(x,x)', 'contradiction', [1]);
+
+const axioms = ['X(a,b) ∨ X(b,c)', 'X(c,d)', 'X(a,b)', 'X(a,b) ⇒ X(b,c)'];
+checkPremises(axioms, 'X(a,b) ∧ X(b,c)', 'theorem', [2, 3]);
+checkPremises(axioms, '¬(X(a,b) ∧ X(b,c))', 'contradiction', [2, 3]);
+
+// This order leaves two necessary premises even though the first axiom suffices on its own.
+checkPremises(['X(b,c)', 'X(a,b) ⇔ X(b,c)', 'X(a,b) ∧ X(c,d)', 'X(d,a)'], 'X(b,c)', 'theorem', [1, 2]);
+
+const retries = playAxioms(['X(a,b)', 'X(c,d)']);
+retries.submit('¬X(a,b)');
+assert.match(retries.contradiction.children[2].children[0].children[0], /^Axiom 1:/);
+retries.submit('¬X(c,d)');
+assert.match(retries.contradiction.children[2].children[0].children[0], /^Axiom 2:/);
+assert.equal(retries.get('formula').value, '¬X(c,d)');
+assert.equal(retries.get('turn').textContent, 'Your turn');
+assert.equal(retries.get('history').children.length, 2);
+retries.submit('X(asd,a)');
+assert.equal(retries.contradiction.children.length, 0);
+
 let moves=0;
 for(let trial=0;trial<30;trial++){
  let m=M.allModels();let turns=0;
