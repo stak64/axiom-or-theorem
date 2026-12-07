@@ -22,6 +22,40 @@ for(const [s,expected] of [
  ['∀x,y,z ((X(x,y) ∧ X(y,z)) ⇒ X(x,z))',3994],
 ])assert.equal(n(s),expected,s);
 for(const s of ['', 'X(a)', 'X(x,a)', '∀a X(a,a)', 'X(a,b) and', 'X(a,e)', 'X(a,b))','∀x (X(x,a) ∧ X(y,a))','∀x ∀x X(x,x)'])assert.throws(()=>P.parse(s),undefined,s);
+
+const symmetry = '∀x,y (X(x,y) ⇒ X(y,x))';
+for (const [variation, canonical] of [
+  ['∀x,y X(x,y) ⇒ X(y,x)', symmetry],
+  ['∀x y X(x,y) ⇒ X(y,x)', symmetry],
+  ['∀x∀y X(x,y) ⇒ X(y,x)', symmetry],
+  ['∀x y: X(x y) → X(y x)', symmetry],
+  ['\t∀ x , y :\n X ( x , y ) → X ( y x )\t', symmetry],
+  ['∀x ∃y X(x y) → X(y x)', '∀x (∃y (X(x,y) ⇒ X(y,x)))'],
+  ['∀x: X(x,x)', '∀x X(x,x)'],
+  ['∀x. X(x,x)', '∀x X(x,x)'],
+  ['∀x y x = y', '∀x,y (x = y)'],
+  ['∀x x ≠ a', '∀x (x ≠ a)'],
+  ['X(a, b)', 'X(a,b)'],
+  ['X(a b)', 'X(a,b)'],
+  ['X(a b) ↔ X(b a)', 'X(a,b) ⇔ X(b,a)'],
+  ['(∀x X(x,a) → X(a,x)) ∨ X(b,b)', '(∀x (X(x,a) ⇒ X(a,x))) ∨ X(b,b)'],
+  ['∀x X(x,x) ∧ (∀y X(y,a) → X(a,y))', '(∀x (X(x,x))) ∧ (∀y (X(y,a) ⇒ X(a,y)))'],
+  ['∀x X(x,x) ⇒ X(a,a)', '(∀x (X(x,x))) ⇒ X(a,a)'],
+  ['∀x (X(x,x)) ⇒ X(a,a)', '(∀x (X(x,x))) ⇒ X(a,a)'],
+]) {
+  assert.deepEqual(P.parse(variation), P.parse(canonical), variation);
+  assert.deepEqual(truth(variation), truth(canonical), variation);
+}
+assert.notDeepEqual(truth('∀x X(x,x) ⇒ X(a,a)'), truth('∀x (X(x,x) ⇒ X(a,a))'));
+for (const statement of [
+  '∀x (X(x,a)) ⇒ X(a,x)', '(∀x X(x,a)) ⇒ X(a,x)', '(∀x X(x,a) ⇒ X(a,x)) ∧ X(x,a)',
+  '∀x X(x,a) ⇒ X(a,y)', '∀x y = x', '∀x x X(x,x)', '∀x a X(x,a)', '∀x:: X(x,x)', '∀x, X(x,x)',
+  '∀x y', 'X(ab)', 'X(a,b c)', 'X(a,,b)', 'Y(a b)', 'X(a X(b c))',
+]) assert.throws(() => P.parse(statement), undefined, statement);
+assert.throws(() => P.parse('∀x y z u v w t: X(x,t)'), /six quantified variables/);
+assert.throws(() => P.parse('∀x y z u v w: (' + Array(8).fill('X(x y)').join(' ∧ ') + ')'), /too expensive/);
+assert.throws(() => P.parse('X(a b)' + ' '.repeat(500)), /500 characters/);
+
 // An independently written scalar evaluator checks bitset semantics.
 function scalar(node,mask,env={}){
  const t=v=>v.constant!==undefined?v.constant:env[v.variable];
@@ -41,7 +75,7 @@ function scalar(node,mask,env={}){
 }
 let seed=12345678;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 let comparisons=0;
-for(const c of Bot.candidates){const ast=P.parse(c.text);for(let i=0;i<200;i++){const m=Math.floor(rand()*65536);assert.equal(Boolean(c.truth[m>>>5]&(1<<(m&31))),scalar(ast,m));comparisons++;}}
+for(const c of Bot.candidates){const ast=P.parse(c.text);assert.deepEqual(E.evaluate(ast),c.truth,c.text);for(let i=0;i<200;i++){const m=Math.floor(rand()*65536);assert.equal(Boolean(c.truth[m>>>5]&(1<<(m&31))),scalar(ast,m));comparisons++;}}
 let models=M.allModels();
 const r1=M.classify(models,truth('X(a,b)'));assert.equal(r1.kind,'independent');models=r1.yes;
 assert.equal(M.classify(models,truth('X(a,b)')).kind,'theorem');assert.equal(M.classify(models,truth('¬X(a,b)')).kind,'contradiction');
