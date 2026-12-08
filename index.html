@@ -21,46 +21,47 @@
     <ol class="example-turns">
         <li>
             <strong>You:</strong>
-            <span class="formula">X(a,b)</span>
-            — Point a is connected to point b.
+            <span class="formula">∀x,y (X(x,y) ⇒ X(y,x))</span>
+            — If there is a connection from x to y, there is also
+            one from y to x.
 
             <p class="independent">Independent — new axiom.</p>
         </li>
 
         <li>
             <strong>Bot:</strong>
-            <span class="formula">∀x ¬X(x,x)</span>
-            — No point is connected to itself.
+            <span class="formula">∃x X(x,x)</span>
+            — There exists a point connected to itself.
 
             <p class="independent">Independent — new axiom.</p>
         </li>
 
         <li>
             <strong>You:</strong>
-            <span class="formula">X(a,a)</span>
-            — Point a is connected to itself.
+            <span class="formula">∀x ¬X(x,x)</span>
+            — No point is connected to itself.
 
             <p class="contradiction">Contradiction — try again.</p>
 
             <strong>You (retry):</strong>
-            <span class="formula">X(b,c)</span>
-            — Point b is connected to point c.
+            <span class="formula">∀x (X(x,x) ⇒ X(x,a))</span>
+            — Every point connected to itself is also connected to a.
 
             <p class="independent">Independent — new axiom.</p>
         </li>
 
         <li>
             <strong>Bot:</strong>
-            <span class="formula">∀x,y (X(x,y) ⇒ X(y,x))</span>
-            — If x is connected to y, then y is connected to x.
+            <span class="formula">∃x ¬X(x,x)</span>
+            — There exists a point that is not connected to itself.
 
             <p class="independent">Independent — new axiom.</p>
         </li>
 
         <li>
             <strong>You:</strong>
-            <span class="formula">X(c,b)</span>
-            — Point c is connected to point b.
+            <span class="formula">∃x X(a,x)</span>
+            — There exists a point to which a is connected.
 
             <p class="theorem">Theorem — the bot wins!</p>
         </li>
@@ -69,13 +70,16 @@
     <strong>Why did you lose?</strong>
 
     <p>
-        You established X(b,c) in Turn 3. The bot's symmetry axiom
-        in Turn 4 lets you reverse that connection to get X(c,b).
+        By the axiom introduced in Turn 2, there exists a point p
+        such that X(p,p). By the axiom introduced in Turn 3,
+        this implies X(p,a). Finally, by symmetry (Turn 1),
+        we obtain X(a,p).
     </p>
 
     <p>
-        The existing axioms already imply X(c,b), so submitting
-        it as your move loses the game.
+        Therefore, ∃x X(a,x) is already provable from the
+        existing axioms. You submitted a theorem rather than
+        a new axiom.
     </p>
 </details>
 <details class="example-game">
