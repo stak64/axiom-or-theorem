@@ -83,7 +83,7 @@ assert.equal(M.classify(models,truth('X(a,b)')).kind,'theorem');assert.equal(M.c
 const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
 const gameScript = new vm.Script(fs.readFileSync(__dirname + '/game.js', 'utf8'));
 
-function playAxioms(axioms) {
+function playAxioms(axioms, bot) {
   function element(tag) {
     return {
       tag, children: [], listeners: {},
@@ -104,7 +104,7 @@ function playAxioms(axioms) {
   const botMoves = axioms.filter((_, index) => index % 2 === 1);
   gameScript.runInNewContext({
     Models: M, LogicParser: P, Evaluator: E,
-    Bot: { choose(models) {
+    Bot: bot ?? { choose(models) {
       const tree = P.parse(botMoves.shift());
       const truth = E.evaluate(tree);
       assert.equal(M.classify(models, truth).kind, 'independent');
@@ -178,10 +178,51 @@ assert.equal(retries.get('history').children.length, 2);
 retries.submit('X(asd,a)');
 assert.equal(retries.contradiction.children.length, 0);
 
+const preferredMoves = ['∀x ¬X(x,x)', symmetry].map(text => P.format(P.parse(text)));
+const openingModels = M.allModels();
+assert.equal(Bot.choose(openingModels, () => 0).text, preferredMoves[0]);
+assert.equal(Bot.choose(openingModels, () => 0.999).text, preferredMoves[0]);
+for (const [premise, expected] of [
+  [preferredMoves[0], preferredMoves[1]],
+  [preferredMoves[1], preferredMoves[0]],
+  ['X(a,a)', preferredMoves[1]],
+  ['X(a,b) ∧ ¬X(b,a)', preferredMoves[0]],
+]) {
+  assert.equal(Bot.choose(truth(premise), () => 0.999).text, expected);
+}
+
+const openingGame = playAxioms(['X(a,b)'], Bot);
+assert.equal(openingGame.get('history').children[1].children[1].textContent, preferredMoves[0]);
+openingGame.submit('X(a,a)');
+assert.equal(openingGame.get('history').children.length, 2);
+openingGame.submit('X(b,c)');
+assert.equal(openingGame.get('history').children[3].children[1].textContent, preferredMoves[1]);
+openingGame.submit('X(c,b)');
+assert.equal(openingGame.get('winner').textContent, 'The bot wins.');
+
+const regularModels = M.intersect(...preferredMoves.map(truth));
+const regularMoves = Array.from({ length: 100 }, (_, i) =>
+  Bot.choose(regularModels, () => (i + 0.5) / 100).text
+);
+const reciprocalDisjunctions = regularMoves.filter(text => /^\(X\(.* ∨ X\(/.test(text));
+const directConnections = regularMoves.filter(text => /^X\([a-d],[a-d]\)$/.test(text));
+assert.ok(reciprocalDisjunctions.length > 0);
+assert.ok(directConnections.length > reciprocalDisjunctions.length);
+
 let moves=0;
 for(let trial=0;trial<30;trial++){
  let m=M.allModels();let turns=0;
- while(M.count(m)>1){const move=Bot.choose(m,rand);assert.ok(move);const r=M.classify(m,move.truth);assert.equal(r.kind,'independent');assert.ok(r.y>=M.count(m)/2);m=r.yes;turns++;moves++;assert.ok(turns<1000);}
+ while (M.count(m) > 1) {
+   const move = Bot.choose(m, rand);
+   assert.ok(move);
+   const result = M.classify(m, move.truth);
+   assert.equal(result.kind, 'independent');
+   if (!preferredMoves.includes(move.text)) assert.ok(result.y >= result.n);
+   m = result.yes;
+   turns++;
+   moves++;
+   assert.ok(turns < 1000);
+ }
  assert.equal(Bot.choose(m,rand),null);
 }
 console.log(`PASS: 65,536 models; logical counts; syntax rejection; ${comparisons} scalar comparisons; ${moves} bot moves over 30 complete games.`);
