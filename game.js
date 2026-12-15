@@ -1,4 +1,3 @@
-
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),M=Models;
